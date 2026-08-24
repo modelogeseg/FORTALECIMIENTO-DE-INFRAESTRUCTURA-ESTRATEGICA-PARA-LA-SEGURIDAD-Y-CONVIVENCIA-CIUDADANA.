@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Centro de Control Estratégico P4 · Fortalecimiento Infraestructura · OSCC Barranquilla</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,800;1,400&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
+<style>
+:root{
+  --bg:#F4F4F4;--surface:#fff;--card:#fff;
+  --navy:#002855;--cobalt:#0057A8;--cobalt2:#00468A;
+  --gold:#C8A84B;--gold2:#9C7A2E;--gold-bg:rgba(200,168,75,.10);
+  --teal:#0E9F6E;--teal-bg:rgba(14,159,110,.08);--teal-brd:rgba(14,159,110,.25);
+  --orange:#E07A28;--orange-d:#B85C00;--orange-bg:rgba(224,122,40,.08);
+  --accent:#D6534A;--acc-bg:rgba(214,83,74,.08);
+  --border:rgba(0,40,85,.11);--brd2:rgba(0,40,85,.06);
+  --ink:#1C2B3A;--ink2:#3D5568;--ink3:#5A6878;
+  --r:10px;--r2:14px;
+  --sh:0 2px 12px rgba(0,40,85,.06);
+  --font-d:'Fraunces',Georgia,serif;--font-b:'Space Grotesk',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-b);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6}
+
+/* STRIPE */
+.stripe{height:3px;background:linear-gradient(90deg,var(--cobalt),var(--orange),var(--gold),var(--teal),var(--cobalt));background-size:400% 100%;animation:sA 6s linear infinite;position:fixed;top:0;left:0;right:0;z-index:2001}
+@keyframes sA{0%{background-position:0%}100%{background-position:400%}}
+
+/* TOPBAR */
+.topbar{background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:3px;z-index:2000}
+.tb-left{display:flex;align-items:center;gap:12px}
+.tb-logo{background:#fff;border-radius:7px;padding:4px 12px;box-shadow:0 1px 4px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.tb-logo-name{font-weight:800;font-size:1.1em;color:var(--navy);letter-spacing:.05em}
+.tb-logo-sub{font-size:.5em;font-weight:600;color:var(--cobalt)}
+.tb-title{font-weight:700;color:var(--navy);font-size:.82em;line-height:1.25}
+.tb-title span{display:block;font-weight:400;font-size:.8em;color:var(--ink2)}
+.tb-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tb-badge{padding:3px 10px;border-radius:16px;font-size:.65em;font-weight:700;letter-spacing:.05em;white-space:nowrap}
+.tb-badge.live{background:rgba(14,159,110,.12);border:1px solid rgba(14,159,110,.3);color:var(--teal);animation:pulse 2s infinite}
+.tb-badge.offline{background:var(--acc-bg);border:1px solid rgba(214,83,74,.3);color:var(--accent)}
+.tb-badge.info{background:rgba(0,87,168,.07);border:1px solid rgba(0,87,168,.2);color:var(--cobalt)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+/* STATUS BAR */
+.status-bar{background:var(--navy);color:rgba(255,255,255,.7);padding:6px 20px;font-size:.72em;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.status-bar strong{color:rgba(255,255,255,.95)}
+.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.status-dot.on{background:#0E9F6E;box-shadow:0 0 6px rgba(14,159,110,.6)}
+.status-dot.off{background:#D6534A}
+
+/* KPI STRIP */
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:16px 20px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;box-shadow:var(--sh);text-align:center;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi.navy::after{background:var(--navy)}.kpi.cobalt::after{background:var(--cobalt)}
+.kpi.gold::after{background:var(--gold)}.kpi.teal::after{background:var(--teal)}
+.kpi.orange::after{background:var(--orange)}.kpi.red::after{background:var(--accent)}
+.kpi-val{font-family:var(--font-d);font-size:1.8em;font-weight:800;line-height:1;margin-bottom:4px}
+.kpi-label{font-size:.7em;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em}
+
+/* TABS */
+.tab-nav{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--border);background:var(--surface);overflow-x:auto}
+.tab-btn{padding:10px 18px;font-family:var(--font-b);font-size:.78em;font-weight:600;color:var(--ink3);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;transition:all .2s}
+.tab-btn:hover{color:var(--cobalt)}
+.tab-btn.active{color:var(--cobalt);border-bottom-color:var(--cobalt)}
+.tab-panel{display:none;padding:16px 20px}
+.tab-panel.active{display:block}
+
+/* MAP */
+#map{width:100%;height:520px;border-radius:var(--r2);border:1px solid var(--border);z-index:1}
+.map-wrap{position:relative}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:20px;margin-bottom:14px;box-shadow:var(--sh)}
+.card-hd{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--brd2)}
+.card-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1em;flex-shrink:0}
+.card-icon.blue{background:rgba(0,87,168,.08)}.card-icon.red{background:var(--acc-bg)}
+.card-icon.green{background:var(--teal-bg)}.card-icon.orange{background:var(--orange-bg)}
+.card-icon.gold{background:var(--gold-bg)}.card-icon.navy{background:rgba(0,40,85,.08)}
+.card-lbl{font-size:.68em;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3)}
+.card-ttl{font-family:var(--font-d);font-size:.95em;font-weight:700;color:var(--ink)}
+
+/* GRID */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.grid-map{display:grid;grid-template-columns:280px 1fr;gap:14px}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto}
+table.rank{width:100%;border-collapse:collapse;font-size:.82em}
+table.rank th{background:var(--navy);color:#fff;padding:8px 10px;text-align:left;font-weight:600;font-size:.78em;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+table.rank td{padding:7px 10px;border-bottom:1px solid var(--brd2)}
+table.rank tr:hover td{background:rgba(0,87,168,.03)}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.75em;font-weight:700}
+.badge.critico{background:var(--acc-bg);color:var(--accent)}
+.badge.alto{background:var(--orange-bg);color:var(--orange-d)}
+.badge.medio{background:var(--gold-bg);color:var(--gold2)}
+.badge.bajo{background:var(--teal-bg);color:var(--teal)}
+
+/* ALERTS */
+.alert-item{display:flex;gap:10px;padding:10px 14px;border-radius:var(--r);margin-bottom:6px;font-size:.82em;align-items:flex-start}
+.alert-item.critica{background:var(--acc-bg);border-left:3px solid var(--accent)}
+.alert-item.alta{background:var(--orange-bg);border-left:3px solid var(--orange)}
+.alert-item.media{background:var(--gold-bg);border-left:3px solid var(--gold)}
+.alert-item.baja{background:var(--teal-bg);border-left:3px solid var(--teal)}
+.alert-icon{font-size:1.1em;flex-shrink:0;margin-top:1px}
+.alert-text{line-height:1.45}
+.alert-text strong{display:block;margin-bottom:2px}
+
+/* FILTERS */
+.filter-panel{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:14px;box-shadow:var(--sh)}
+.filter-panel h3{font-family:var(--font-d);font-size:.82em;font-weight:700;color:var(--ink2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em}
+.filter-group{margin-bottom:10px}
+.filter-group label{font-size:.75em;font-weight:600;color:var(--ink3);display:block;margin-bottom:3px}
+.filter-group select,.filter-group input{width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-b);font-size:.82em;background:var(--surface)}
+.btn-sm{padding:7px 14px;border-radius:6px;font-family:var(--font-b);font-size:.78em;font-weight:600;cursor:pointer;border:none;transition:all .2s}
+.btn-primary{background:var(--cobalt);color:#fff}.btn-primary:hover{background:var(--cobalt2)}
+.btn-outline{background:var(--surface);color:var(--ink2);border:1px solid var(--border)}.btn-outline:hover{border-color:var(--cobalt);color:var(--cobalt)}
+.btn-refresh{background:var(--teal);color:#fff}.btn-refresh:hover{background:#0A7A52}
+
+/* CHART */
+.chart-container{position:relative;height:260px}
+canvas{max-width:100%}
+
+/* IPE METER */
+.ipe-meter{display:flex;align-items:center;gap:8px}
+.ipe-bar{flex:1;height:8px;background:var(--brd2);border-radius:4px;overflow:hidden}
+.ipe-fill{height:100%;border-radius:4px;transition:width .4s}
+
+/* FENO TAGS */
+.feno-tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:.7em;font-weight:700;margin:2px 3px 2px 0}
+.feno-tag.bas{background:rgba(200,168,75,.12);color:#9C7A2E}
+.feno-tag.inf{background:rgba(0,87,168,.1);color:var(--cobalt)}
+.feno-tag.tra{background:rgba(14,159,110,.1);color:var(--teal)}
+.feno-tag.ife{background:var(--acc-bg);color:var(--accent)}
+.feno-tag.seg{background:var(--orange-bg);color:var(--orange-d)}
+
+/* NO DATA */
+.no-data{text-align:center;padding:60px 20px;color:var(--ink3)}
+.no-data .icon{font-size:3em;margin-bottom:12px;opacity:.4}
+.no-data h3{font-family:var(--font-d);font-size:1.1em;color:var(--ink2);margin-bottom:8px}
+.no-data p{font-size:.88em;max-width:400px;margin:0 auto}
+
+/* FOOTER */
+.footer{background:var(--navy);color:rgba(255,255,255,.5);text-align:center;padding:16px 20px;font-size:.7em;line-height:1.8}
+.footer b{color:rgba(255,255,255,.8)}
+
+/* FICHA MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,40,85,.5);z-index:3000;justify-content:center;align-items:flex-start;padding:40px 20px;overflow-y:auto}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--r2);max-width:700px;width:100%;box-shadow:0 12px 40px rgba(0,40,85,.2);max-height:90vh;overflow-y:auto}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--brd2);display:flex;justify-content:space-between;align-items:center}
+.modal-header h2{font-family:var(--font-d);font-size:1.1em;font-weight:800;color:var(--navy)}
+.modal-close{background:none;border:none;font-size:1.3em;cursor:pointer;color:var(--ink3);padding:4px 8px;border-radius:6px}
+.modal-close:hover{background:var(--brd2)}
+.modal-body{padding:20px 24px}
+.ficha-row{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--brd2);font-size:.85em}
+.ficha-key{font-weight:600;color:var(--ink2);min-width:170px;flex-shrink:0}
+.ficha-val{color:var(--ink)}
+.ficha-conclusion{background:rgba(0,87,168,.05);border:1px solid rgba(0,87,168,.15);border-radius:var(--r);padding:14px;margin-top:14px;font-size:.88em;line-height:1.6;color:var(--ink2)}
+
+@media(max-width:768px){
+  .grid-2,.grid-3,.grid-map{grid-template-columns:1fr}
+  .kpi-strip{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+  #map{height:380px}
+  .topbar{padding:6px 12px}
+  .tab-panel{padding:12px}
+}
+</style>
+</head>
+<body>
+
+<div class="stripe"></div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-logo"><span class="tb-logo-name">OSCC</span><span class="tb-logo-sub">Barranquilla</span></div>
+    <div style="width:1px;height:24px;background:rgba(0,40,85,.12)"></div>
+    <div class="tb-title">Centro de Control Estratégico P4<span>Fortalecimiento Infraestructura Estratégica · CONVIVE 360°</span></div>
+  </div>
+  <div class="tb-right">
+    <span class="tb-badge info" id="badge-registros">0 registros</span>
+    <span class="tb-badge live" id="badge-estado">● CONECTANDO...</span>
+    <button class="btn-sm btn-refresh" onclick="refreshData()" title="Actualizar datos">🔄 Actualizar</button>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div><span class="status-dot on" id="status-dot"></span> <strong>CONVIVE 360°</strong> — Tablero de Control Estratégico · Programa P4</div>
+  <div>Última actualización: <strong id="last-update">—</strong> | Fuente: Google Sheets en vivo</div>
+</div>
+
+<!-- KPI STRIP -->
+<div class="kpi-strip" id="kpi-strip">
+  <div class="kpi navy"><div class="kpi-val" id="k-total">—</div><div class="kpi-label">Talleres Realizados</div></div>
+  <div class="kpi cobalt"><div class="kpi-val" id="k-barrios">—</div><div class="kpi-label">Barrios Cartografiados</div></div>
+  <div class="kpi red"><div class="kpi-val" id="k-urgentes">—</div><div class="kpi-label">Sectores Urgencia Alta</div></div>
+  <div class="kpi orange"><div class="kpi-val" id="k-riesgo">—</div><div class="kpi-label">Riesgo Alto / Crítico</div></div>
+  <div class="kpi red"><div class="kpi-val" id="k-zonasOscuras">—</div><div class="kpi-label">Zonas Oscuras con Incidentes</div></div>
+  <div class="kpi gold"><div class="kpi-val" id="k-basuras">—</div><div class="kpi-label">Sin Servicio de Recolección</div></div>
+  <div class="kpi cobalt"><div class="kpi-val" id="k-brechas">—</div><div class="kpi-label">Con Brechas Institucionales</div></div>
+  <div class="kpi teal"><div class="kpi-val" id="k-seguimiento">—</div><div class="kpi-label">Seguimiento Urgente</div></div>
+</div>
+
+<!-- TABS -->
+<div class="tab-nav" id="tab-nav">
+  <button class="tab-btn active" data-tab="ejecutivo">📊 Ejecutivo</button>
+  <button class="tab-btn" data-tab="mapa">🗺️ Mapa Estratégico</button>
+  <button class="tab-btn" data-tab="analisis">📈 Análisis</button>
+  <button class="tab-btn" data-tab="fenomenos">🏚️ Fenómenos Críticos</button>
+  <button class="tab-btn" data-tab="alertas">🚨 Alertas</button>
+</div>
+
+<!-- ═══ TAB: EJECUTIVO ═══ -->
+<div class="tab-panel active" id="panel-ejecutivo">
+  <div class="grid-2" style="margin-bottom:14px">
+    <div class="card">
+      <div class="card-hd"><div class="card-icon blue">🗺️</div><div><div class="card-lbl">Vista Territorial</div><div class="card-ttl">Mapa de Talleres de Cartografía</div></div></div>
+      <div id="map-mini" style="height:340px;border-radius:var(--r);border:1px solid var(--border)"></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-hd"><div class="card-icon red">🚨</div><div><div class="card-lbl">Centro de Alertas</div><div class="card-ttl">Alertas Activas</div></div></div>
+        <div id="alertas-ejecutivo" style="max-height:300px;overflow-y:auto">
+          <div class="no-data"><div class="icon">📡</div><p>Cargando alertas...</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hd"><div class="card-icon gold">🏆</div><div><div class="card-lbl">Ranking</div><div class="card-ttl">Barrios Prioritarios (IPE)</div></div></div>
+      <div class="tbl-wrap" id="ranking-ejecutivo"></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon blue">📊</div><div><div class="card-lbl">Comparación</div><div class="card-ttl">Localidades</div></div></div>
+      <div class="chart-container"><canvas id="chart-localidades"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAB: MAPA ESTRATÉGICO ═══ -->
+<div class="tab-panel" id="panel-mapa">
+  <div class="grid-map">
+    <div class="filter-panel">
+      <h3>🔍 Filtros</h3>
+      <div class="filter-group"><label>Localidad</label><select id="f-localidad" onchange="applyFilters()"><option value="">Todas</option><option>Metropolitana</option><option>Norte-Centro Histórico</option><option>Riomar</option><option>Suroccidente</option><option>Suroriente</option></select></div>
+      <div class="filter-group"><label>Tipo de zona</label><select id="f-tipozona" onchange="applyFilters()"><option value="">Todas</option><option value="Residencial">Residencial</option><option value="Comercial">Comercial</option><option value="Mixta">Mixta</option><option value="Industrial">Industrial</option><option value="Periférica">Periférica / Invasión</option></select></div>
+      <div class="filter-group"><label>Estado alumbrado</label><select id="f-ilum" onchange="applyFilters()"><option value="">Todos</option><option value="Bueno">Bueno</option><option value="Regular">Regular</option><option value="Deficiente">Deficiente</option><option value="Ausente">Ausente</option></select></div>
+      <div class="filter-group"><label>Zonas oscuras</label><select id="f-zonas" onchange="applyFilters()"><option value="">Todas</option><option value="con incidentes">Con incidentes</option><option value="percepción">Percepción de riesgo</option><option value="No">No</option></select></div>
+      <div class="filter-group"><label>Nivel de urgencia</label><select id="f-urgencia" onchange="applyFilters()"><option value="">Todos</option><option value="ALTO">Alto</option><option value="MEDIO">Medio</option><option value="BAJO">Bajo</option></select></div>
+      <div class="filter-group"><label>Seguimiento</label><select id="f-seguimiento" onchange="applyFilters()"><option value="">Todos</option><option value="Urgente">Urgente</option><option value="Mensual">Mensual</option><option value="Trimestral">Trimestral</option><option value="No requiere">Sin prioridad</option></select></div>
+      <div style="display:flex;gap:6px;margin-top:12px">
+        <button class="btn-sm btn-primary" onclick="applyFilters()">Aplicar</button>
+        <button class="btn-sm btn-outline" onclick="clearFilters()">Limpiar</button>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--brd2);margin:14px 0">
+      <h3>📊 Resumen Filtrado</h3>
+      <div id="filter-summary" style="font-size:.78em;color:var(--ink3)">—</div>
+    </div>
+    <div>
+      <div id="map" style="height:560px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAB: ANÁLISIS ═══ -->
+<div class="tab-panel" id="panel-analisis">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hd"><div class="card-icon gold">📐</div><div><div class="card-lbl">Metodología</div><div class="card-ttl">Índice de Priorización Estratégica — IPE</div></div></div>
+      <div style="font-size:.82em;color:var(--ink2);line-height:1.7" id="ipe-metodologia">
+        <p style="margin-bottom:10px">El IPE combina 6 dimensiones de la Ficha P4 normalizadas a 0–100:</p>
+        <p><strong>D1 · Urgencia de intervención</strong> — Nivel más alto entre urgencia de basuras e infraestructura (25%)</p>
+        <p><strong>D2 · Densidad de fenómenos</strong> — Cantidad de fenómenos críticos identificados (15%)</p>
+        <p><strong>D3 · Estado de iluminación</strong> — Estado del alumbrado público (15%)</p>
+        <p><strong>D4 · Zonas oscuras / seguridad</strong> — Presencia de zonas oscuras con incidentes (15%)</p>
+        <p><strong>D5 · Brechas institucionales</strong> — Cantidad de servicios/entidades ausentes (15%)</p>
+        <p><strong>D6 · Seguimiento</strong> — Necesidad de seguimiento del sector (15%)</p>
+        <hr style="border:none;border-top:1px solid var(--brd2);margin:10px 0">
+        <p>🔴 80–100 Crítico · 🟠 60–79 Alto · 🟡 30–59 Medio · 🟢 0–29 Bajo</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon navy">🏆</div><div><div class="card-lbl">Ranking Completo</div><div class="card-ttl">Barrios por IPE</div></div></div>
+      <div class="tbl-wrap" id="ranking-completo" style="max-height:600px;overflow-y:auto"></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hd"><div class="card-icon blue">📅</div><div><div class="card-lbl">Evolución</div><div class="card-ttl">Talleres en el Tiempo</div></div></div>
+      <div class="chart-container"><canvas id="chart-temporal"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon green">🏛️</div><div><div class="card-lbl">Comparación</div><div class="card-ttl">IPE Promedio por Localidad</div></div></div>
+      <div class="chart-container"><canvas id="chart-ipe-localidad"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAB: FENÓMENOS CRÍTICOS ═══ -->
+<div class="tab-panel" id="panel-fenomenos">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hd"><div class="card-icon gold">🏚️</div><div><div class="card-lbl">Cobertura</div><div class="card-ttl">Fenómenos Críticos Identificados</div></div></div>
+      <div class="chart-container"><canvas id="chart-fenomenos"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon orange">💡</div><div><div class="card-lbl">Infraestructura</div><div class="card-ttl">Estado del Alumbrado Público</div></div></div>
+      <div class="chart-container"><canvas id="chart-iluminacion"></canvas></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hd"><div class="card-icon red">🎚️</div><div><div class="card-lbl">Severidad</div><div class="card-ttl">Nivel de Urgencia — Basuras vs. Infraestructura</div></div></div>
+      <div class="chart-container"><canvas id="chart-urgencia"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon navy">🚧</div><div><div class="card-lbl">Detalle</div><div class="card-ttl">Tipo de Deterioro de Infraestructura</div></div></div>
+      <div class="chart-container" id="wrap-deterioro"><canvas id="chart-deterioro"></canvas></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hd"><div class="card-icon green">🏛️</div><div><div class="card-lbl">Presencia</div><div class="card-ttl">Entidades Presentes en los Talleres</div></div></div>
+      <div class="chart-container" id="wrap-entidades"><canvas id="chart-entidades"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon blue">📋</div><div><div class="card-lbl">Brechas</div><div class="card-ttl">Servicios / Entidades Ausentes</div></div></div>
+      <div class="chart-container" id="wrap-brechas"><canvas id="chart-brechas"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAB: ALERTAS ═══ -->
+<div class="tab-panel" id="panel-alertas">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hd"><div class="card-icon red">🚨</div><div><div class="card-lbl">Sistema de Alertas</div><div class="card-ttl">Todas las Alertas Activas</div></div></div>
+      <div id="alertas-todas" style="max-height:600px;overflow-y:auto"></div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-hd"><div class="card-icon orange">📋</div><div><div class="card-lbl">Decisión</div><div class="card-ttl">Matriz de Acciones Interinstitucionales</div></div></div>
+        <div class="tbl-wrap" id="matriz-decision"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div class="card-icon blue">📊</div><div><div class="card-lbl">Calidad</div><div class="card-ttl">Calidad de Información</div></div></div>
+        <div id="calidad-datos" style="font-size:.82em"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FICHA MODAL -->
+<div class="modal-overlay" id="modal-ficha">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="ficha-title">Ficha Territorial</h2>
+      <button class="modal-close" onclick="cerrarFicha()">✕</button>
+    </div>
+    <div class="modal-body" id="ficha-body"></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <b>Centro de Control Estratégico P4</b> · OSCC Barranquilla · Programa CONVIVE 360° · 2026<br>
+  Consultoría Fase 2 · Virtus Global · GESEG
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ════════════════════════════════════════════════════════════════
+//  CONFIGURACIÓN
+// ════════════════════════════════════════════════════════════════
+const API_URL = "https://script.google.com/macros/s/AKfycbxiXvBmYnIJZ1WXXOVP_N8e5HAGB4E70JGO5lujx9XiYHqQOef3JqgtckUOU57wBxDj/exec";
+const REFRESH_INTERVAL = 45000; // 45 segundos
+const BAQ_CENTER = [10.9685, -74.7813];
+const BAQ_ZOOM = 12;
+
+let DATA = [];
+let FILTERED = [];
+let mapMain = null, mapMini = null;
+let markersMain = null, markersMini = null;
+let heatLayer = null;
+let charts = {};
+let refreshTimer = null;
+let lastCount = 0;
+
+// ════════════════════════════════════════════════════════════════
+//  TABS
+// ════════════════════════════════════════════════════════════════
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'mapa' && mapMain) setTimeout(() => mapMain.invalidateSize(), 100);
+  });
+});
+
+// ════════════════════════════════════════════════════════════════
+//  DATA LAYER
+// ════════════════════════════════════════════════════════════════
+async function loadData() {
+  try {
+    const url = API_URL + "?action=getData&t=" + Date.now();
+    const res = await fetch(url);
+    const json = await res.json();
+
+    if (json.status === "ok") {
+      DATA = (json.datos || []).map(normalizeRecord);
+      FILTERED = [...DATA];
+
+      if (lastCount > 0 && DATA.length > lastCount) {
+        const diff = DATA.length - lastCount;
+        const newest = DATA[DATA.length - 1];
+        showNewRecordNotice(diff, newest);
+      }
+      lastCount = DATA.length;
+
+      setStatus(true, DATA.length);
+      renderAll();
+    } else {
+      setStatus(false, 0);
+    }
+  } catch (err) {
+    console.error("Error cargando datos:", err);
+    setStatus(false, 0);
+  }
+}
+
+function normalizeRecord(r) {
+  return {
+    timestamp: r.timestamp || "",
+    codigo: r.codigo || "",
+    fecha: r.fecha || "",
+    hora_inicio: r.hora_inicio || "",
+    localidad: r.localidad || "",
+    barrio: r.barrio || "",
+    tipo_sesion: r.tipo_sesion || "",
+    lugar: r.lugar || "",
+    lat: parseFloat(r.latitud) || 0,
+    lng: parseFloat(r.longitud) || 0,
+    resp_nombre: r.resp_nombre || "",
+    resp_cargo: r.resp_cargo || "",
+    resp_entidad: r.resp_entidad || "",
+    acompanantes: r.acompanantes || "",
+    num_part: parseInt(r.num_part) || 0,
+    num_lideres: parseInt(r.num_lideres) || 0,
+
+    desc_sector: r.desc_sector || "",
+    tipo_zona: r.tipo_zona || "",
+    densidad: r.densidad || "",
+    interv_prev: r.interv_prev || "",
+    interv_prev_desc: r.interv_prev_desc || "",
+    fenomenos_criticos: r.fenomenos_criticos || "",
+
+    bas_presencia: r.bas_presencia || "",
+    bas_frec: r.bas_frec || "",
+    bas_impacto: r.bas_impacto || "",
+    bas_urg: r.bas_urg || "",
+    inf_tipos: r.inf_tipos || "",
+    inf_conflicto: r.inf_conflicto || "",
+    inf_desc: r.inf_desc || "",
+    tra_problemas: r.tra_problemas || "",
+    tra_desc: r.tra_desc || "",
+    ife_tipos: r.ife_tipos || "",
+    ife_desc: r.ife_desc || "",
+    ife_urg: r.ife_urg || "",
+    seg_ilum: r.seg_ilum || "",
+    seg_zonas: r.seg_zonas || "",
+    seg_desc: r.seg_desc || "",
+
+    zonas_criticas: r.zonas_criticas || "",
+    mapa_elaborado: r.mapa_elaborado || "",
+    voces_com: r.voces_com || "",
+    propuesta_com: r.propuesta_com || "",
+    pri_feno: r.pri_feno || "",
+
+    entidades_presentes: r.entidades_presentes || "",
+    brechas_ausentes: r.brechas_ausentes || "",
+    brechas_desc: r.brechas_desc || "",
+    compromisos: r.compromisos || "",
+    compromisos_desc: r.compromisos_desc || "",
+
+    hora_fin: r.hora_fin || "",
+    rec_espacio: r.rec_espacio || "",
+    rec_infraestr: r.rec_infraestr || "",
+    rec_iluminacion: r.rec_iluminacion || "",
+    conclusion: r.conclusion || "",
+    acciones_activar: r.acciones_activar || "",
+    seguimiento: r.seguimiento || "",
+    firma: r.firma || "",
+    ipe: 0 // se calcula después
+  };
+}
+
+// ════════════════════════════════════════════════════════════════
+//  IPE CALCULATION — Índice de Priorización Estratégica
+// ════════════════════════════════════════════════════════════════
+function nivelValor(txt) {
+  const t = (txt || '').toUpperCase();
+  if (t.includes('ALTO')) return 100;
+  if (t.includes('MEDIO')) return 55;
+  if (t.includes('BAJO')) return 15;
+  return 0;
+}
+
+function calcularIPE(r) {
+  // D1 · Urgencia de intervención (25%) — máximo entre basuras e infraestructura
+  const d1 = Math.max(nivelValor(r.bas_urg), nivelValor(r.ife_urg));
+
+  // D2 · Densidad de fenómenos críticos (15%)
+  const numFenomenos = r.fenomenos_criticos ? r.fenomenos_criticos.split(',').filter(f => f.trim()).length : 0;
+  const d2 = Math.min((numFenomenos / 5) * 100, 100);
+
+  // D3 · Estado de iluminación (15%)
+  let d3 = 0;
+  if (r.seg_ilum === 'Ausente') d3 = 100;
+  else if (r.seg_ilum === 'Deficiente') d3 = 75;
+  else if (r.seg_ilum === 'Regular') d3 = 40;
+  else if (r.seg_ilum === 'Bueno') d3 = 10;
+
+  // D4 · Zonas oscuras / seguridad (15%)
+  let d4 = 0;
+  if (r.seg_zonas.includes('con incidentes')) d4 = 100;
+  else if (r.seg_zonas.includes('percepción')) d4 = 60;
+  else if (r.seg_zonas.startsWith('No')) d4 = 10;
+
+  // D5 · Brechas institucionales (15%)
+  const numBrechas = r.brechas_ausentes ? r.brechas_ausentes.split(',').filter(b => b.trim()).length : 0;
+  const d5 = Math.min((numBrechas / 6) * 100, 100);
+
+  // D6 · Seguimiento (15%)
+  let d6 = 0;
+  if (r.seguimiento.includes('Urgente')) d6 = 100;
+  else if (r.seguimiento.includes('Mensual')) d6 = 55;
+  else if (r.seguimiento.includes('Trimestral')) d6 = 25;
+
+  const ipe = Math.round(d1*0.25 + d2*0.15 + d3*0.15 + d4*0.15 + d5*0.15 + d6*0.15);
+  return Math.min(ipe, 100);
+}
+
+function ipeClass(v) { return v >= 80 ? 'critico' : v >= 60 ? 'alto' : v >= 30 ? 'medio' : 'bajo'; }
+function ipeLabel(v) { return v >= 80 ? 'CRÍTICO' : v >= 60 ? 'ALTO' : v >= 30 ? 'MEDIO' : 'BAJO'; }
+function ipeColor(v) { return v >= 80 ? '#D6534A' : v >= 60 ? '#E07A28' : v >= 30 ? '#C8A84B' : '#0E9F6E'; }
+
+// ════════════════════════════════════════════════════════════════
+//  STATUS & UI
+// ════════════════════════════════════════════════════════════════
+function setStatus(online, count) {
+  const dot = document.getElementById('status-dot');
+  const badge = document.getElementById('badge-estado');
+  const badgeReg = document.getElementById('badge-registros');
+  const lastUpd = document.getElementById('last-update');
+
+  dot.className = 'status-dot ' + (online ? 'on' : 'off');
+  badge.className = 'tb-badge ' + (online ? 'live' : 'offline');
+  badge.textContent = online ? '● DATOS EN VIVO' : '● DESCONECTADO';
+  badgeReg.textContent = count + ' registros';
+  lastUpd.textContent = new Date().toLocaleTimeString('es-CO', {hour:'2-digit', minute:'2-digit'});
+}
+
+function showNewRecordNotice(n, r) {
+  const notice = document.createElement('div');
+  notice.style.cssText = 'position:fixed;bottom:20px;right:20px;background:var(--teal);color:#fff;padding:12px 20px;border-radius:var(--r);font-size:.85em;font-weight:600;box-shadow:0 4px 20px rgba(14,159,110,.4);z-index:5000;animation:fadeIn .3s';
+  notice.textContent = `● ${n} nuevo(s) taller(es) — ${r.barrio || 'Sin barrio'}`;
+  document.body.appendChild(notice);
+  setTimeout(() => notice.remove(), 5000);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  RENDER ALL
+// ════════════════════════════════════════════════════════════════
+function renderAll() {
+  DATA.forEach(r => { r.ipe = calcularIPE(r); });
+  FILTERED.forEach(r => { r.ipe = calcularIPE(r); });
+
+  renderKPIs();
+  renderMap();
+  renderAlerts();
+  renderRanking();
+  renderCharts();
+  renderCalidad();
+  renderMatriz();
+  renderFilterSummary();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  KPIs
+// ════════════════════════════════════════════════════════════════
+function renderKPIs() {
+  const d = FILTERED;
+  document.getElementById('k-total').textContent = d.length;
+  document.getElementById('k-barrios').textContent = new Set(d.map(r => r.barrio).filter(Boolean)).size;
+  document.getElementById('k-urgentes').textContent = d.filter(r => nivelValor(r.bas_urg) >= 100 || nivelValor(r.ife_urg) >= 100).length;
+  document.getElementById('k-riesgo').textContent = d.filter(r => r.ipe >= 60).length;
+  document.getElementById('k-zonasOscuras').textContent = d.filter(r => r.seg_zonas.includes('con incidentes')).length;
+  document.getElementById('k-basuras').textContent = d.filter(r => r.bas_frec.includes('No hay servicio')).length;
+  document.getElementById('k-brechas').textContent = d.filter(r => r.brechas_ausentes && r.brechas_ausentes.trim()).length;
+  document.getElementById('k-seguimiento').textContent = d.filter(r => r.seguimiento.includes('Urgente')).length;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MAP
+// ════════════════════════════════════════════════════════════════
+function initMaps() {
+  const tiles1 = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {attribution:'©CARTO ©OSM',maxZoom:19});
+  const tiles2 = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {attribution:'©CARTO ©OSM',maxZoom:19});
+  const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {attribution:'©CARTO',maxZoom:19});
+  const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'©OSM',maxZoom:19});
+
+  mapMain = L.map('map', {layers:[tiles1]}).setView(BAQ_CENTER, BAQ_ZOOM);
+  L.control.layers({'CARTO Positron':tiles1,'CARTO Dark':dark,'OpenStreetMap':osm}).addTo(mapMain);
+  L.control.scale({imperial:false}).addTo(mapMain);
+  markersMain = L.markerClusterGroup();
+  mapMain.addLayer(markersMain);
+
+  mapMini = L.map('map-mini', {layers:[tiles2], zoomControl:false}).setView(BAQ_CENTER, BAQ_ZOOM);
+  markersMini = L.markerClusterGroup();
+  mapMini.addLayer(markersMini);
+}
+
+function fenomenosTags(r) {
+  let tags = '';
+  if (r.fenomenos_criticos.includes('Basuras')) tags += '<span class="feno-tag bas">Basuras</span>';
+  if (r.fenomenos_criticos.includes('Informalidad')) tags += '<span class="feno-tag inf">Informalidad</span>';
+  if (r.fenomenos_criticos.includes('Transporte')) tags += '<span class="feno-tag tra">Transporte</span>';
+  if (r.fenomenos_criticos.includes('Infraestructura')) tags += '<span class="feno-tag ife">Infraestructura</span>';
+  if (r.fenomenos_criticos.includes('Seguridad')) tags += '<span class="feno-tag seg">Seguridad/Ilum.</span>';
+  return tags || '<span style="color:#999;font-size:.75em">Sin especificar</span>';
+}
+
+function renderMap() {
+  if (!mapMain) return;
+  markersMain.clearLayers();
+  markersMini.clearLayers();
+  if (heatLayer) { mapMain.removeLayer(heatLayer); heatLayer = null; }
+
+  const heatPoints = [];
+  const geoData = FILTERED.filter(r => r.lat && r.lng && r.lat > 10 && r.lat < 11.5 && r.lng > -75.5 && r.lng < -74);
+
+  geoData.forEach(r => {
+    const color = ipeColor(r.ipe);
+    const icon = L.divIcon({
+      className:'',
+      html:`<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)"></div>`,
+      iconSize:[14,14], iconAnchor:[7,7]
+    });
+
+    const popup = `<div style="font-family:'Space Grotesk',sans-serif;font-size:13px;max-width:280px;line-height:1.5">
+      <div style="font-weight:700;color:#002855;margin-bottom:6px;font-size:14px">${r.barrio || 'Sin barrio'}</div>
+      <div style="font-size:11px;color:#5A6878;margin-bottom:8px">${r.localidad} · ${r.codigo} · ${r.fecha}</div>
+      <div style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;background:${color}20;color:${color}">IPE ${r.ipe} — ${ipeLabel(r.ipe)}</div>
+      <div style="margin-top:6px">${fenomenosTags(r)}</div>
+      <hr style="border:none;border-top:1px solid #eee;margin:8px 0">
+      <div style="font-size:12px">
+        ${r.seg_ilum ? '💡 Alumbrado: <b>'+r.seg_ilum+'</b><br>' : ''}
+        ${r.bas_frec ? '🗑️ Recolección: <b>'+r.bas_frec+'</b><br>' : ''}
+        ${r.ife_urg ? '🏚️ Urgencia infraestr.: <b>'+r.ife_urg+'</b><br>' : ''}
+        ${r.seguimiento ? '📋 Seguimiento: <b>'+r.seguimiento+'</b>' : ''}
+      </div>
+      <div style="margin-top:8px"><a href="javascript:void(0)" onclick="abrirFicha('${r.codigo}')" style="color:#0057A8;font-weight:600;font-size:12px;text-decoration:none">📄 Ver ficha completa →</a></div>
+    </div>`;
+
+    const marker = L.marker([r.lat, r.lng], {icon}).bindPopup(popup);
+    markersMain.addLayer(marker);
+    markersMini.addLayer(L.marker([r.lat, r.lng], {icon}));
+    heatPoints.push([r.lat, r.lng, r.ipe / 100]);
+  });
+
+  if (heatPoints.length > 0) {
+    heatLayer = L.heatLayer(heatPoints, {radius:30, blur:20, maxZoom:15, gradient:{0.2:'#0E9F6E',0.4:'#C8A84B',0.6:'#E07A28',0.8:'#D6534A',1:'#8B0000'}});
+  }
+
+  if (geoData.length > 0) {
+    const bounds = L.latLngBounds(geoData.map(r => [r.lat, r.lng]));
+    mapMain.fitBounds(bounds, {padding:[30,30]});
+    mapMini.fitBounds(bounds, {padding:[20,20]});
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ALERTS
+// ════════════════════════════════════════════════════════════════
+function generateAlerts(data) {
+  const alerts = [];
+  data.forEach(r => {
+    if (r.ipe >= 80) alerts.push({level:'critica',icon:'🔴',title:`IPE Crítico — ${r.barrio}`,text:`Código ${r.codigo} · IPE ${r.ipe}/100. Requiere intervención interinstitucional inmediata.`});
+    if (nivelValor(r.bas_urg) >= 100) alerts.push({level:'critica',icon:'🗑️',title:`Basuras — Urgencia Alta — ${r.barrio}`,text:`Puntos críticos de acumulación crónicos. ${r.localidad}.`});
+    if (nivelValor(r.ife_urg) >= 100) alerts.push({level:'critica',icon:'🏚️',title:`Infraestructura — Urgencia Alta — ${r.barrio}`,text:`Deterioro de infraestructura con riesgo confirmado. ${r.localidad}.`});
+    if (r.seg_zonas.includes('con incidentes')) alerts.push({level:'critica',icon:'🔦',title:`Zonas Oscuras con Incidentes — ${r.barrio}`,text:`Se reportan incidentes de seguridad en zonas sin iluminación.`});
+    if (r.seg_ilum === 'Ausente') alerts.push({level:'alta',icon:'💡',title:`Alumbrado Ausente — ${r.barrio}`,text:`El sector no cuenta con alumbrado público funcional.`});
+    if (r.bas_frec.includes('No hay servicio')) alerts.push({level:'alta',icon:'🗑️',title:`Sin Recolección de Basuras — ${r.barrio}`,text:`El sector no cuenta con servicio de recolección.`});
+    if (r.brechas_ausentes && r.brechas_ausentes.split(',').filter(b=>b.trim()).length >= 3) alerts.push({level:'alta',icon:'📋',title:`Múltiples Brechas Institucionales — ${r.barrio}`,text:`3 o más servicios/entidades ausentes en el sector.`});
+    if (r.seguimiento.includes('Urgente')) alerts.push({level:'alta',icon:'📌',title:`Seguimiento Urgente — ${r.barrio}`,text:`Sector requiere seguimiento en menos de 2 semanas.`});
+  });
+  alerts.sort((a,b) => {const o={critica:0,alta:1,media:2,baja:3};return (o[a.level]||9)-(o[b.level]||9);});
+  return alerts;
+}
+
+function renderAlerts() {
+  const alerts = generateAlerts(FILTERED);
+  const html = alerts.length === 0
+    ? '<div class="no-data"><div class="icon">✅</div><h3>Sin alertas activas</h3><p>No se detectan situaciones críticas en los datos actuales.</p></div>'
+    : alerts.map(a => `<div class="alert-item ${a.level}"><span class="alert-icon">${a.icon}</span><div class="alert-text"><strong>${a.title}</strong>${a.text}</div></div>`).join('');
+
+  document.getElementById('alertas-ejecutivo').innerHTML = alerts.length > 0 ? alerts.slice(0,5).map(a => `<div class="alert-item ${a.level}"><span class="alert-icon">${a.icon}</span><div class="alert-text"><strong>${a.title}</strong>${a.text}</div></div>`).join('') : '<div style="text-align:center;padding:20px;color:var(--ink3)">✅ Sin alertas</div>';
+  document.getElementById('alertas-todas').innerHTML = html;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  RANKING
+// ════════════════════════════════════════════════════════════════
+function renderRanking() {
+  const byBarrio = {};
+  FILTERED.forEach(r => {
+    if (!r.barrio) return;
+    if (!byBarrio[r.barrio]) byBarrio[r.barrio] = {barrio:r.barrio, localidad:r.localidad, registros:0, ipes:[], urgentes:0};
+    const b = byBarrio[r.barrio];
+    b.registros++; b.ipes.push(r.ipe);
+    if (nivelValor(r.bas_urg) >= 100 || nivelValor(r.ife_urg) >= 100) b.urgentes++;
+  });
+
+  const ranking = Object.values(byBarrio).map(b => ({...b, ipeProm: Math.round(b.ipes.reduce((a,c)=>a+c,0)/b.ipes.length)})).sort((a,b) => b.ipeProm - a.ipeProm);
+
+  const makeTable = (data, limit) => {
+    if (data.length === 0) return '<div style="text-align:center;padding:20px;color:var(--ink3);font-size:.85em">Sin datos suficientes para ranking</div>';
+    return `<table class="rank"><thead><tr><th>#</th><th>Barrio</th><th>Localidad</th><th>Reg.</th><th>IPE</th><th>Nivel</th><th>Urg.</th></tr></thead><tbody>${data.slice(0,limit).map((r,i) => `<tr><td>${i+1}</td><td><strong>${r.barrio}</strong></td><td style="font-size:.8em">${r.localidad}</td><td>${r.registros}</td><td><strong>${r.ipeProm}</strong></td><td><span class="badge ${ipeClass(r.ipeProm)}">${ipeLabel(r.ipeProm)}</span></td><td>${r.urgentes||'—'}</td></tr>`).join('')}</tbody></table>`;
+  };
+
+  document.getElementById('ranking-ejecutivo').innerHTML = makeTable(ranking, 8);
+  document.getElementById('ranking-completo').innerHTML = makeTable(ranking, ranking.length);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CHARTS
+// ════════════════════════════════════════════════════════════════
+const CHART_COLORS = {navy:'#002855',cobalt:'#0057A8',gold:'#C8A84B',teal:'#0E9F6E',orange:'#E07A28',red:'#D6534A',ink3:'#5A6878'};
+
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function countChips(field, limit) {
+  const cats = {};
+  FILTERED.forEach(r => { if (r[field]) r[field].split(',').forEach(v => { const k = v.trim(); if (k) cats[k] = (cats[k]||0)+1; }); });
+  const sorted = Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+  return limit ? sorted.slice(0, limit) : sorted;
+}
+
+function shortLabel(s, n) { return s.length > n ? s.substring(0,n)+'…' : s; }
+
+function renderCharts() {
+  renderChartLocalidades();
+  renderChartFenomenos();
+  renderChartIluminacion();
+  renderChartUrgencia();
+  renderChartDeterioro();
+  renderChartEntidades();
+  renderChartBrechas();
+  renderChartTemporal();
+  renderChartIPELocalidad();
+}
+
+function renderChartLocalidades() {
+  destroyChart('localidades');
+  const locs = ['Metropolitana','Norte-Centro Histórico','Riomar','Suroccidente','Suroriente'];
+  const counts = locs.map(l => FILTERED.filter(r => r.localidad === l).length);
+  charts.localidades = new Chart(document.getElementById('chart-localidades'), {
+    type:'bar', data:{labels:locs.map(l=>l.length>12?l.substring(0,12)+'…':l), datasets:[{label:'Talleres',data:counts,backgroundColor:[CHART_COLORS.navy,CHART_COLORS.cobalt,CHART_COLORS.teal,CHART_COLORS.gold,CHART_COLORS.orange],borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}
+  });
+}
+
+function renderChartFenomenos() {
+  destroyChart('fenomenos');
+  const cats = {
+    '🗑️ Basuras': FILTERED.filter(r=>r.fenomenos_criticos.includes('Basuras')).length,
+    '🏪 Informalidad': FILTERED.filter(r=>r.fenomenos_criticos.includes('Informalidad')).length,
+    '🚌 Transporte': FILTERED.filter(r=>r.fenomenos_criticos.includes('Transporte')).length,
+    '🏚️ Infraestructura': FILTERED.filter(r=>r.fenomenos_criticos.includes('Infraestructura')).length,
+    '🔦 Seguridad/Ilum.': FILTERED.filter(r=>r.fenomenos_criticos.includes('Seguridad')).length
+  };
+  charts.fenomenos = new Chart(document.getElementById('chart-fenomenos'), {
+    type:'doughnut', data:{labels:Object.keys(cats), datasets:[{data:Object.values(cats),backgroundColor:[CHART_COLORS.gold,CHART_COLORS.cobalt,CHART_COLORS.teal,CHART_COLORS.red,CHART_COLORS.orange],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}
+  });
+}
+
+function renderChartIluminacion() {
+  destroyChart('iluminacion');
+  const cats = {Bueno:0,Regular:0,Deficiente:0,Ausente:0};
+  FILTERED.forEach(r => { if (cats.hasOwnProperty(r.seg_ilum)) cats[r.seg_ilum]++; });
+  charts.iluminacion = new Chart(document.getElementById('chart-iluminacion'), {
+    type:'doughnut', data:{labels:['Buena','Regular','Deficiente','Ausente'], datasets:[{data:Object.values(cats),backgroundColor:[CHART_COLORS.teal,CHART_COLORS.gold,CHART_COLORS.orange,CHART_COLORS.red],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}
+  });
+}
+
+function renderChartUrgencia() {
+  destroyChart('urgencia');
+  const grupos = ['Basuras','Infraestructura'];
+  const fields = ['bas_urg','ife_urg'];
+  const alto = fields.map(f => FILTERED.filter(r => r[f].toUpperCase().includes('ALTO')).length);
+  const medio = fields.map(f => FILTERED.filter(r => r[f].toUpperCase().includes('MEDIO')).length);
+  const bajo = fields.map(f => FILTERED.filter(r => r[f].toUpperCase().includes('BAJO')).length);
+  charts.urgencia = new Chart(document.getElementById('chart-urgencia'), {
+    type:'bar', data:{labels:grupos, datasets:[
+      {label:'Alto',data:alto,backgroundColor:CHART_COLORS.red,borderRadius:4},
+      {label:'Medio',data:medio,backgroundColor:CHART_COLORS.gold,borderRadius:4},
+      {label:'Bajo',data:bajo,backgroundColor:CHART_COLORS.teal,borderRadius:4}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
+  });
+}
+
+function renderChartDeterioro() {
+  destroyChart('deterioro');
+  const sorted = countChips('ife_tipos', null);
+  document.getElementById('wrap-deterioro').style.height = Math.max(260, sorted.length * 32) + 'px';
+  charts.deterioro = new Chart(document.getElementById('chart-deterioro'), {
+    type:'bar', data:{labels:sorted.map(s=>shortLabel(s[0],30)), datasets:[{label:'Reportes',data:sorted.map(s=>s[1]),backgroundColor:CHART_COLORS.red,borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{stepSize:1}}}}
+  });
+}
+
+function renderChartEntidades() {
+  destroyChart('entidades');
+  const sorted = countChips('entidades_presentes', null);
+  document.getElementById('wrap-entidades').style.height = Math.max(260, sorted.length * 32) + 'px';
+  charts.entidades = new Chart(document.getElementById('chart-entidades'), {
+    type:'bar', data:{labels:sorted.map(s=>shortLabel(s[0],30)), datasets:[{label:'Talleres',data:sorted.map(s=>s[1]),backgroundColor:CHART_COLORS.teal,borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{stepSize:1}}}}
+  });
+}
+
+function renderChartBrechas() {
+  destroyChart('brechas');
+  const sorted = countChips('brechas_ausentes', null);
+  document.getElementById('wrap-brechas').style.height = Math.max(260, sorted.length * 32) + 'px';
+  charts.brechas = new Chart(document.getElementById('chart-brechas'), {
+    type:'bar', data:{labels:sorted.map(s=>shortLabel(s[0],30)), datasets:[{label:'Reportes',data:sorted.map(s=>s[1]),backgroundColor:CHART_COLORS.navy,borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{stepSize:1}}}}
+  });
+}
+
+function renderChartTemporal() {
+  destroyChart('temporal');
+  const byDate = {};
+  FILTERED.forEach(r => { if (r.fecha) { const d = r.fecha.substring(0,10); byDate[d] = (byDate[d]||0)+1; }});
+  const sorted = Object.entries(byDate).sort((a,b)=>a[0].localeCompare(b[0]));
+  charts.temporal = new Chart(document.getElementById('chart-temporal'), {
+    type:'line', data:{labels:sorted.map(s=>s[0]), datasets:[{label:'Talleres',data:sorted.map(s=>s[1]),borderColor:CHART_COLORS.cobalt,backgroundColor:'rgba(0,87,168,.1)',fill:true,tension:.3,pointRadius:4,pointBackgroundColor:CHART_COLORS.cobalt}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}
+  });
+}
+
+function renderChartIPELocalidad() {
+  destroyChart('ipeLocalidad');
+  const locs = ['Metropolitana','Norte-Centro Histórico','Riomar','Suroccidente','Suroriente'];
+  const avgs = locs.map(l => {
+    const items = FILTERED.filter(r => r.localidad === l);
+    return items.length ? Math.round(items.reduce((a,r)=>a+r.ipe,0)/items.length) : 0;
+  });
+  charts.ipeLocalidad = new Chart(document.getElementById('chart-ipe-localidad'), {
+    type:'bar', data:{labels:locs.map(l=>l.length>12?l.substring(0,12)+'…':l), datasets:[{label:'IPE Promedio',data:avgs,backgroundColor:avgs.map(v=>ipeColor(v)),borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100}}}
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CALIDAD DE DATOS
+// ════════════════════════════════════════════════════════════════
+function renderCalidad() {
+  const total = FILTERED.length;
+  if (total === 0) { document.getElementById('calidad-datos').innerHTML = '<div style="text-align:center;padding:20px;color:var(--ink3)">Sin datos</div>'; return; }
+  const geo = FILTERED.filter(r => r.lat && r.lng && r.lat > 10).length;
+  const sinBarrio = FILTERED.filter(r => !r.barrio).length;
+  const sinConclusion = FILTERED.filter(r => !r.conclusion).length;
+  const pctGeo = Math.round(geo/total*100);
+
+  document.getElementById('calidad-datos').innerHTML = `
+    <div style="margin-bottom:8px"><strong>Registros georreferenciados:</strong> ${geo}/${total} (${pctGeo}%)</div>
+    <div class="ipe-meter"><div class="ipe-bar"><div class="ipe-fill" style="width:${pctGeo}%;background:${pctGeo>80?'var(--teal)':pctGeo>50?'var(--gold)':'var(--accent)'}"></div></div><span style="font-weight:700;font-size:.85em">${pctGeo}%</span></div>
+    <div style="margin-top:10px">
+      ${sinBarrio > 0 ? `<div style="color:var(--orange-d)">⚠ ${sinBarrio} registro(s) sin barrio asignado</div>` : ''}
+      ${sinConclusion > 0 ? `<div style="color:var(--ink3)">📝 ${sinConclusion} registro(s) sin conclusión</div>` : ''}
+      <div style="color:var(--teal);margin-top:4px">✓ ${total} registros totales procesados</div>
+    </div>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MATRIZ DE DECISIÓN
+// ════════════════════════════════════════════════════════════════
+function renderMatriz() {
+  const acciones = [];
+  FILTERED.forEach(r => {
+    if (nivelValor(r.bas_urg) >= 100)
+      acciones.push({problema:'Basuras — urgencia alta',territorio:r.barrio||'—',nivel:'Crítico',accion:'Alerta a Triple A / Aseo',responsable:'Triple A'});
+    if (nivelValor(r.ife_urg) >= 100)
+      acciones.push({problema:'Infraestructura — urgencia alta',territorio:r.barrio||'—',nivel:'Crítico',accion:'Alerta a Sec. Infraestructura',responsable:'Sec. Infraestructura'});
+    if (r.seg_zonas.includes('con incidentes'))
+      acciones.push({problema:'Zona oscura con incidentes',territorio:r.barrio||'—',nivel:'Crítico',accion:'Alerta a Air-e / ELECTRICARIBE',responsable:'Air-e'});
+    if (r.seg_ilum === 'Ausente')
+      acciones.push({problema:'Alumbrado ausente',territorio:r.barrio||'—',nivel:'Alto',accion:'Reporte a Air-e / ELECTRICARIBE',responsable:'Air-e'});
+    if (r.brechas_ausentes && r.brechas_ausentes.split(',').filter(b=>b.trim()).length >= 3)
+      acciones.push({problema:'Múltiples brechas institucionales',territorio:r.barrio||'—',nivel:'Alto',accion:'Inclusión en mesa de seguridad OSCC',responsable:'OSCC'});
+  });
+
+  if (acciones.length === 0) {
+    document.getElementById('matriz-decision').innerHTML = '<div style="text-align:center;padding:20px;color:var(--ink3);font-size:.85em">Sin acciones automáticas detectadas</div>';
+    return;
+  }
+  document.getElementById('matriz-decision').innerHTML = `<div style="max-height:520px;overflow-y:auto"><table class="rank"><thead><tr><th>Problema</th><th>Territorio</th><th>Nivel</th><th>Acción</th><th>Responsable</th></tr></thead><tbody>${acciones.map(a => `<tr><td>${a.problema}</td><td><strong>${a.territorio}</strong></td><td><span class="badge ${a.nivel==='Crítico'?'critico':'alto'}">${a.nivel}</span></td><td style="font-size:.8em">${a.accion}</td><td style="font-size:.8em">${a.responsable}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  FICHA TERRITORIAL
+// ════════════════════════════════════════════════════════════════
+function abrirFicha(codigo) {
+  const r = DATA.find(d => d.codigo === codigo);
+  if (!r) return;
+
+  document.getElementById('ficha-title').textContent = `Ficha P4 — ${r.barrio || r.codigo}`;
+
+  const rows = [
+    ['Código', r.codigo], ['Fecha', r.fecha], ['Localidad', r.localidad], ['Barrio', r.barrio],
+    ['Tipo de sesión', r.tipo_sesion || '—'],
+    ['Coordenadas', r.lat && r.lng ? `${r.lat}, ${r.lng}` : 'No disponible'],
+    ['IPE', `<span class="badge ${ipeClass(r.ipe)}">${r.ipe} — ${ipeLabel(r.ipe)}</span>`],
+    ['Fenómenos críticos', fenomenosTags(r)],
+    ['Tipo de zona', r.tipo_zona || '—'],
+    ['Descripción del sector', r.desc_sector || '—'],
+    ['Urgencia — Basuras', r.bas_urg || '—'],
+    ['Urgencia — Infraestructura', r.ife_urg || '—'],
+    ['Estado alumbrado', r.seg_ilum || '—'],
+    ['Zonas oscuras', r.seg_zonas || '—'],
+    ['Zonas críticas (cartografía)', r.zonas_criticas || '—'],
+    ['Entidades presentes', r.entidades_presentes || '—'],
+    ['Brechas institucionales', r.brechas_ausentes || 'Ninguna registrada'],
+    ['Compromisos adquiridos', r.compromisos || '—'],
+    ['Recomendaciones — Espacio público', r.rec_espacio || '—'],
+    ['Recomendaciones — Infraestructura', r.rec_infraestr || '—'],
+    ['Recomendaciones — Iluminación', r.rec_iluminacion || '—'],
+    ['Acciones a activar', r.acciones_activar || '—'],
+    ['Seguimiento', r.seguimiento || '—'],
+    ['Conclusión', r.conclusion || '—']
+  ];
+
+  const factors = [];
+  if (r.ipe >= 80) factors.push('un nivel de priorización crítico');
+  if (nivelValor(r.bas_urg) >= 100) factors.push('urgencia alta en manejo de basuras');
+  if (nivelValor(r.ife_urg) >= 100) factors.push('urgencia alta en infraestructura deteriorada');
+  if (r.seg_zonas.includes('con incidentes')) factors.push('zonas oscuras con incidentes de seguridad reportados');
+  if (r.seg_ilum === 'Ausente') factors.push('ausencia total de alumbrado público');
+  if (r.seguimiento.includes('Urgente')) factors.push('necesidad de seguimiento urgente');
+
+  const autoConc = factors.length > 0
+    ? `El sector presenta ${factors.join(', ')}. Se recomienda activación interinstitucional coordinada en el corto plazo.`
+    : 'El sector no presenta alertas críticas según los datos del levantamiento.';
+
+  document.getElementById('ficha-body').innerHTML =
+    rows.map(([k,v]) => `<div class="ficha-row"><div class="ficha-key">${k}</div><div class="ficha-val">${v||'—'}</div></div>`).join('') +
+    `<div class="ficha-conclusion"><strong>📋 Síntesis automática:</strong><br>${autoConc}</div>`;
+
+  document.getElementById('modal-ficha').classList.add('open');
+}
+
+function cerrarFicha() { document.getElementById('modal-ficha').classList.remove('open'); }
+document.getElementById('modal-ficha').addEventListener('click', e => { if (e.target === e.currentTarget) cerrarFicha(); });
+
+// ════════════════════════════════════════════════════════════════
+//  FILTERS
+// ════════════════════════════════════════════════════════════════
+function applyFilters() {
+  const fLoc = document.getElementById('f-localidad').value;
+  const fZona = document.getElementById('f-tipozona').value;
+  const fIlum = document.getElementById('f-ilum').value;
+  const fZonasOsc = document.getElementById('f-zonas').value;
+  const fUrg = document.getElementById('f-urgencia').value;
+  const fSeg = document.getElementById('f-seguimiento').value;
+
+  FILTERED = DATA.filter(r => {
+    if (fLoc && r.localidad !== fLoc) return false;
+    if (fZona && !r.tipo_zona.includes(fZona)) return false;
+    if (fIlum && r.seg_ilum !== fIlum) return false;
+    if (fZonasOsc && !r.seg_zonas.includes(fZonasOsc)) return false;
+    if (fUrg && Math.max(nivelValor(r.bas_urg),nivelValor(r.ife_urg)) !== nivelValor(fUrg)) return false;
+    if (fSeg && !r.seguimiento.includes(fSeg)) return false;
+    return true;
+  });
+  renderAll();
+}
+
+function clearFilters() {
+  document.querySelectorAll('.filter-panel select').forEach(s => s.value = '');
+  FILTERED = [...DATA];
+  renderAll();
+}
+
+function renderFilterSummary() {
+  const el = document.getElementById('filter-summary');
+  el.innerHTML = `<strong>${FILTERED.length}</strong> de ${DATA.length} registros · <strong>${new Set(FILTERED.map(r=>r.barrio).filter(Boolean)).size}</strong> barrios · IPE prom: <strong>${FILTERED.length ? Math.round(FILTERED.reduce((a,r)=>a+r.ipe,0)/FILTERED.length) : 0}</strong>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  REFRESH
+// ════════════════════════════════════════════════════════════════
+async function refreshData() {
+  await loadData();
+  applyFilters();
+}
+
+function startAutoRefresh() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(refreshData, REFRESH_INTERVAL);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', async () => {
+  initMaps();
+  await loadData();
+  startAutoRefresh();
+});
+</script>
+</body>
+</html>
